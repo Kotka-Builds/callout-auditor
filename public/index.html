@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Callout Auditor</title>
+<meta name="description" content="Crypto callers post the peak. Callout Auditor checks every call against onchain trades: what the post showed, what the caller's wallet did, and what followers actually got.">
+<meta property="og:title" content="Callout Auditor: what crypto calls were really worth">
+<meta property="og:description" content="pump.fun and X callouts, audited onchain with Coingecko trade data.">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314161a'/%3E%3Cpath d='M5 23 L11 19 L15 7 L19 21 L27 25' fill='none' stroke='%23338ced' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='15' cy='7' r='3' fill='%23d28e05'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:#0b0c0f; --surface:#14161a; --surface-2:#1a1d22; --line:rgba(255,255,255,.08); --grid:#2a2d33; --axis:#474b52;
+    --text:#eef0f3; --dim:#9aa0a8; --faint:#6b717a;
+    --shown:#d28e05; --got:#338ced; --up:#53c556; --down:#eb6263;
+    --r:14px;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; color:var(--text); font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg);
+    background-image:radial-gradient(1100px 520px at 8% -12%, rgba(210,142,5,.13), transparent 62%), radial-gradient(1000px 560px at 96% -18%, rgba(51,140,237,.15), transparent 60%);
+    background-repeat:no-repeat; min-height:100vh; }
+  a { color:#7cb6f5; text-decoration:none; } a:hover { text-decoration:underline; }
+  :focus-visible { outline:2px solid var(--got); outline-offset:2px; border-radius:6px; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+  /* top bar */
+  .top { position:sticky; top:0; z-index:20; backdrop-filter:blur(14px); background:rgba(11,12,15,.72); border-bottom:1px solid var(--line); }
+  .top .wrap { display:flex; align-items:center; gap:28px; height:62px; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--text); font-weight:700; font-size:17px; letter-spacing:-.01em; }
+  .brand:hover { text-decoration:none; }
+  nav { display:flex; gap:4px; }
+  nav a { white-space:nowrap; color:var(--dim); padding:7px 12px; border-radius:8px; font-size:14px; font-weight:500; }
+  nav a:hover { color:var(--text); background:var(--surface); text-decoration:none; }
+  nav a.on { color:var(--text); background:var(--surface-2); }
+  .live { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--dim); font-size:13px; white-space:nowrap; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--up); box-shadow:0 0 0 0 rgba(83,197,86,.6); animation:pulse 2s infinite; }
+  .dot.off { background:var(--faint); animation:none; }
+  @keyframes pulse { 70% { box-shadow:0 0 0 8px rgba(83,197,86,0); } 100% { box-shadow:0 0 0 0 rgba(83,197,86,0); } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation:none; } html { scroll-behavior:auto; } }
+
+  /* hero */
+  .hero { padding:56px 0 26px; }
+  .eyebrow { color:var(--shown); font-weight:600; font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 14px; }
+  h1 { font-size:clamp(34px, 5.2vw, 58px); line-height:1.04; letter-spacing:-.03em; margin:0 0 18px; font-weight:800; }
+  h1 span { color:var(--dim); }
+  .lede { color:var(--dim); font-size:17px; max-width:780px; margin:0; }
+  h2 { font-size:21px; letter-spacing:-.01em; margin:0; }
+  .sub { color:var(--dim); font-size:13.5px; margin:3px 0 0; }
+
+  /* segmented controls */
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; margin-top:28px; }
+  .seg { display:inline-flex; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:3px; }
+  .seg button { background:none; border:0; color:var(--dim); font:inherit; font-size:13.5px; font-weight:600; padding:6px 13px; border-radius:7px; cursor:pointer; }
+  .seg button:hover { color:var(--text); }
+  .seg button[aria-pressed="true"] { background:var(--surface-2); color:var(--text); box-shadow:0 1px 0 rgba(255,255,255,.06) inset; }
+  .controls .lbl { color:var(--dim); font-size:13px; margin-right:8px; }
+
+  /* the gap: shown vs got */
+  .gap-card { background:linear-gradient(180deg, var(--surface-2), var(--surface)); border:1px solid var(--line); border-radius:18px; padding:26px 28px 22px; margin:22px 0 14px; }
+  .gap-nums { display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:center; }
+  .gap-nums .k { color:var(--dim); font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .gap-nums .big { font-size:clamp(40px, 6vw, 68px); font-weight:800; letter-spacing:-.03em; line-height:1.05; margin:4px 0 2px; }
+  .gap-nums .s { color:var(--faint); font-size:13px; }
+  .gap-nums .vs { color:var(--faint); font-size:28px; }
+  .gap-nums > div:last-child { text-align:right; } .gap-nums > div:last-child .k { justify-content:flex-end; }
+  .track { position:relative; height:54px; margin:22px 6px 0; }
+  .track .rail { position:absolute; left:0; right:0; top:16px; height:2px; background:var(--grid); border-radius:2px; }
+  .track .tick { position:absolute; top:10px; width:1px; height:14px; background:var(--axis); }
+  .track .tick.zero { background:var(--dim); height:20px; top:7px; width:2px; }
+  .track .tl { position:absolute; top:30px; transform:translateX(-50%); color:var(--faint); font-size:12px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .track .span { position:absolute; top:15px; height:4px; background:linear-gradient(90deg, rgba(51,140,237,.55), rgba(210,142,5,.55)); border-radius:4px; }
+  .track .pt { position:absolute; top:8px; width:18px; height:18px; margin-left:-9px; border-radius:50%; border:3px solid var(--surface); }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:50%; flex:none; }
+  .shown-bg { background:var(--shown); } .got-bg { background:var(--got); }
+
+  /* stat tiles */
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; }
+  .tile { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:15px 16px; }
+  .tile .k { color:var(--dim); font-size:13px; }
+  .tile .v { font-size:26px; font-weight:700; letter-spacing:-.02em; margin-top:2px; }
+  .tile .s { color:var(--faint); font-size:12px; line-height:1.4; margin-top:2px; }
+
+  /* sections */
+  .block { margin-top:46px; }
+  .block-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .legend { display:flex; gap:18px; color:var(--dim); font-size:13px; margin:0 0 10px; flex-wrap:wrap; }
+  .legend span { display:flex; align-items:center; gap:7px; }
+
+  /* tables */
+  .table-wrap { overflow-x:auto; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; font-variant-numeric:tabular-nums; }
+  th, td { padding:11px 12px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  th { color:var(--faint); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; background:var(--surface); white-space:normal; line-height:1.3; }
+  th.l, td.l { text-align:left; }
+  tbody tr { transition:background .12s; }
+  tbody tr:hover { background:rgba(255,255,255,.025); }
+  tr.go { cursor:pointer; }
+  .rank { color:var(--faint); width:28px; }
+  .who { display:flex; align-items:center; gap:11px; }
+  #board .who { min-width:200px; }
+  .who b { display:block; font-weight:600; color:var(--text); }
+  .who small { color:var(--faint); font-size:12px; }
+  td.wrapcell { white-space:normal; text-align:left; min-width:180px; color:var(--dim); font-size:12.5px; }
+  .up { color:var(--up); } .down { color:var(--down); } .dim { color:var(--dim); } .faint { color:var(--faint); }
+  .err { color:var(--down); white-space:normal; text-align:left; }
+  .empty { padding:44px 20px; text-align:center; color:var(--dim); }
+  .empty b { color:var(--text); display:block; font-size:16px; margin-bottom:4px; }
+
+  /* avatars & token icons: initials sit behind the image and show if it fails */
+  .av { position:relative; flex:none; width:var(--s, 36px); height:var(--s, 36px); border-radius:50%; background:linear-gradient(135deg, #2b3340, #1c2027); overflow:hidden;
+    display:inline-flex; align-items:center; justify-content:center; font-size:calc(var(--s, 36px) * .36); font-weight:700; color:var(--dim); }
+  .av::before { content:attr(data-i); }
+  .av img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .av.tok { border-radius:10px; }
+
+  .badge { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--surface-2); color:var(--dim); border:1px solid var(--line); white-space:nowrap; }
+  .badge.pump { color:#8fe3a0; } .badge.x { color:#c9d1d9; }
+  .badge.warn { color:#f3b2b2; border-color:rgba(235,98,99,.28); background:rgba(235,98,99,.08); }
+
+  /* call cards */
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:14px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px 16px 14px; display:flex; flex-direction:column; gap:12px; transition:border-color .15s, transform .15s; }
+  .card:hover { border-color:rgba(255,255,255,.16); }
+  .card .head { display:flex; align-items:center; gap:10px; }
+  .card .head .sym { font-weight:700; font-size:16px; color:var(--text); }
+  .card .head .t { margin-left:auto; color:var(--faint); font-size:12.5px; }
+  .card .by { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--dim); }
+  .card .by a { color:var(--text); font-weight:600; }
+  .card q { color:var(--dim); font-size:13px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; quotes:"“" "”"; }
+  .duo { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .duo > div { background:var(--surface-2); border-radius:10px; padding:9px 11px; }
+  .duo .k { color:var(--dim); font-size:12px; display:flex; align-items:center; gap:6px; }
+  .duo b { display:block; font-size:22px; letter-spacing:-.02em; margin-top:1px; }
+  .duo small { color:var(--faint); font-size:11.5px; }
+  .card .foot { display:flex; flex-wrap:wrap; gap:6px; }
+  .more { display:block; margin:16px auto 0; }
+
+  svg.spark { display:block; overflow:visible; }
+  .card svg.spark { width:100%; height:54px; }
+  .sl { position:relative; height:14px; margin-top:4px; font-size:10.5px; color:var(--faint); }
+  .sl span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .sl span:last-child { transform:translateX(-100%); }
+
+  /* profile */
+  .back { display:inline-block; margin:28px 0 0; color:var(--dim); font-size:14px; }
+  .profile { display:flex; align-items:center; gap:18px; margin:18px 0 0; flex-wrap:wrap; }
+  .profile h1 { font-size:clamp(30px, 4vw, 44px); margin:0; }
+  .profile .meta { color:var(--dim); font-size:14px; display:flex; gap:14px; flex-wrap:wrap; margin-top:4px; align-items:center; }
+  .profile .acts { margin-left:auto; display:flex; gap:8px; }
+
+  .btn { display:inline-flex; align-items:center; gap:8px; background:var(--surface-2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 15px; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+  .btn:hover { border-color:rgba(255,255,255,.2); text-decoration:none; }
+  .btn.primary { background:var(--text); color:#0b0c0f; border-color:transparent; }
+  .btn.primary:hover { background:#fff; }
+  .btn:disabled { opacity:.5; cursor:wait; }
+
+  /* audit form */
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:22px; margin-top:26px; }
+  label { display:block; font-weight:600; margin:0 0 7px; font-size:14px; }
+  label .hint { font-weight:400; color:var(--faint); }
+  textarea, input { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:11px 13px; font:13px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; }
+  textarea { min-height:128px; resize:vertical; }
+  textarea:focus, input:focus { outline:none; border-color:var(--got); }
+  .row2 { display:grid; grid-template-columns:1fr auto; gap:14px; align-items:end; margin-top:16px; }
+  .examples { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--faint); align-items:center; }
+  .examples button { background:none; border:1px dashed var(--axis); color:var(--dim); border-radius:999px; padding:3px 11px; font:inherit; font-size:12.5px; cursor:pointer; }
+  .examples button:hover { color:var(--text); border-color:var(--dim); }
+  #status { color:var(--dim); margin:16px 0 0; min-height:22px; font-size:14px; }
+
+  /* method */
+  .prose { max-width:820px; }
+  .prose h2 { margin:34px 0 10px; }
+  .prose p, .prose li { color:var(--dim); }
+  .prose b { color:var(--text); }
+  .prose li { margin:6px 0; }
+
+  footer { margin:70px 0 0; border-top:1px solid var(--line); padding:22px 0 40px; color:var(--faint); font-size:13px; }
+  footer .wrap { display:flex; gap:10px 24px; flex-wrap:wrap; justify-content:space-between; }
+
+  #tip { position:fixed; z-index:50; pointer-events:none; background:#0f1114; border:1px solid rgba(255,255,255,.14); border-radius:9px; padding:7px 10px; font-size:12.5px; line-height:1.45; color:var(--text);
+    box-shadow:0 8px 28px rgba(0,0,0,.45); max-width:280px; font-variant-numeric:tabular-nums; }
+  .skel { background:linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size:200% 100%; animation:sh 1.4s infinite linear; border-radius:12px; }
+  @keyframes sh { to { background-position:-200% 0; } }
+
+  @media (max-width: 760px) {
+    .top .wrap { gap:10px; padding:0 14px; } .brand span { display:none; } nav a { padding:6px 8px; font-size:13.5px; } .live #live-text { display:none; }
+    .gap-nums { grid-template-columns:1fr; } .gap-nums .vs { display:none; } .gap-nums > div:last-child { text-align:left; } .gap-nums > div:last-child .k { justify-content:flex-start; }
+    .row2 { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#/" aria-label="Callout Auditor home">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1a1d22"/><path d="M5 23 L11 19 L15 7 L19 21 L27 25" fill="none" stroke="#338ced" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="7" r="3" fill="#d28e05"/></svg>
+    <span>Callout Auditor</span></a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="board">Live board</a>
+    <a href="#/audit" data-nav="audit">Audit a caller</a>
+    <a href="#/method" data-nav="method">How it works</a>
+  </nav>
+  <div class="live"><span class="dot off" id="live-dot"></span><span id="live-text">Connecting…</span></div>
+</div></header>
+
+<main class="wrap">
+  <!-- LIVE BOARD -->
+  <section id="view-board" data-view="board">
+    <div class="hero">
+      <p class="eyebrow">Solana callouts · audited onchain</p>
+      <h1>Callers post the peak.<br><span>Followers buy it.</span></h1>
+      <p class="lede">Every pump.fun callout from accounts with 20k+ followers, plus X callers who post contract addresses,
+        checked against Coingecko's onchain trades: what the post showed, what the caller's own wallet did,
+        and what someone who bought 60 seconds later actually got.</p>
+      <div class="controls">
+        <div><span class="lbl">Follower sells after</span><div class="seg" id="horizon" role="group" aria-label="Follower holding time">
+          <button data-h="1h">1 hour</button><button data-h="24h">24 hours</button><button data-h="7d">7 days</button></div></div>
+      </div>
+    </div>
+    <div id="board-gap"></div>
+    <div id="board-tiles" class="tiles"></div>
+
+    <section class="block" aria-labelledby="callers-h">
+      <div class="block-head">
+        <div><h2 id="callers-h">Callers</h2><p class="sub">Medians per caller. Open a caller to see every call.</p></div>
+        <div class="seg" id="sort" role="group" aria-label="Sort callers">
+          <button data-sort="calls">Most calls</button><button data-sort="worst">Worst for followers</button><button data-sort="best">Best for followers</button></div>
+      </div>
+      <div class="legend"><span><i class="sw shown-bg"></i>Peak the post showed (within 24 h)</span><span><i class="sw got-bg"></i>What followers got</span></div>
+      <div class="table-wrap"><table id="board"></table></div>
+    </section>
+
+    <section class="block" aria-labelledby="recent-h">
+      <div class="block-head"><div><h2 id="recent-h">Latest audited callouts</h2>
+        <p class="sub">Each call is audited 65 min after it was posted, then again at 24 h and 7 d.</p></div></div>
+      <div id="recent" class="cards"></div>
+      <button class="btn more" id="more" hidden>Show more</button>
+    </section>
+  </section>
+
+  <!-- ONE CALLER -->
+  <section id="view-caller" data-view="caller" hidden>
+    <a href="#/" class="back">← All callers</a>
+    <div id="caller-head" class="profile"></div>
+    <div class="controls"><div><span class="lbl">Follower sells after</span><div class="seg" id="horizon2" role="group" aria-label="Follower holding time">
+      <button data-h="1h">1 hour</button><button data-h="24h">24 hours</button><button data-h="7d">7 days</button></div></div></div>
+    <div id="caller-gap"></div>
+    <div id="caller-tiles" class="tiles"></div>
+    <section class="block"><div class="block-head"><div><h2>Every audited call</h2><p class="sub">Newest first. Hover a price line to read it.</p></div></div>
+      <div class="table-wrap"><table id="caller-calls"></table></div></section>
+  </section>
+
+  <!-- AUDIT ANYONE -->
+  <section id="view-audit" data-view="audit" hidden>
+    <div class="hero" style="padding-bottom:0">
+      <p class="eyebrow">Audit any caller</p>
+      <h1>Paste their calls.<br><span>See what they were worth.</span></h1>
+      <p class="lede">X posts, Telegram posts, a whole @handle or public channel, or token + time rows. Add the caller's wallet to see whether they bought before posting.</p>
+    </div>
+    <div class="panel">
+      <label for="input">Calls <span class="hint">· one per line</span></label>
+      <textarea id="input" spellcheck="false" placeholder="https://x.com/someone/status/1234567890&#10;https://t.me/somechannel/4321&#10;@somecaller&#10;t.me/s/somechannel&#10;AC5wyK4kKg4RxzaYa1jt1fgLhH7xNiHA9PJ67QJkpump 2026-12-04T01:47:00Z"></textarea>
+      <div class="examples">Try: <button data-ex="@xWugi_wara" data-w="862TYSvRYoiHAK3F3WwTRYAfuGiQaGdxedN9AGvRGWo2">Wugi on X</button>
+        <button data-ex="@ratwizardx" data-w="JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN">West on X</button></div>
+      <div class="row2">
+        <div><label for="wallet">Caller's Solana wallet <span class="hint">· optional</span></label>
+          <input id="wallet" spellcheck="false" placeholder="wallet address" autocomplete="off"></div>
+        <button class="btn primary" id="run">Audit calls</button>
+      </div>
+      <div id="status" role="status" aria-live="polite"></div>
+    </div>
+    <div id="audit-gap"></div>
+    <div id="audit-tiles" class="tiles"></div>
+    <section class="block" id="audit-block" hidden><div class="table-wrap"><table id="audit-calls"></table></div></section>
+  </section>
+
+  <!-- METHOD -->
+  <section id="view-method" data-view="method" class="prose" hidden>
+    <div class="hero" style="padding-bottom:0">
+      <p class="eyebrow">How it works</p>
+      <h1>The screenshot vs<br><span>the receipt.</span></h1>
+      <p class="lede">A call's screenshot shows the best price after the post. A follower can only buy after reading it. Every number here comes from onchain trades, not from what anyone posted.</p>
+    </div>
+    <h2>Where the calls come from</h2>
+    <ul>
+      <li><b>pump.fun callouts.</b> pump.fun lets users post a call tied to their wallet. The board reads pump.fun's public home feed every 3 minutes and keeps Solana token calls from accounts with 20k+ followers. The feed shows the callouts pump.fun promotes, so this is a sample, not every callout.</li>
+      <li><b>X callers</b> who post contract addresses: West (@ratwizardx) and Wugi (@xWugi_wara), the two accounts in Kolscan's 30-day top 20 traders that do. Their wallets come from Kolscan.</li>
+      <li><b>Anything you paste</b> on the Audit tab.</li>
+    </ul>
+    <h2>The numbers</h2>
+    <ul>
+      <li><b>Posted price</b>: the last trade before the post.</li>
+      <li><b>Peak the post showed</b>: the best high within 24 h of the post, measured from the posted price. This is the number callers screenshot.</li>
+      <li><b>Follower entry</b>: the first trade at least 60 s after the post. People need time to read, copy the address and swap.</li>
+      <li><b>What followers got</b>: sell at the first trade after 1 h, 24 h or 7 d, minus <span class="cost">3%</span> round-trip fees and slippage. Blank until that time has passed.</li>
+      <li><b>Worst</b>: the lowest point within 24 h for that follower.</li>
+      <li><b>Already up before the post</b>: the move in the 30 min before the post, or since launch for a younger token.</li>
+      <li><b>Sold into followers</b>: USD sold in the 30 min after the post by wallets that had bought before it.</li>
+      <li><b>Caller's wallet</b>: did it buy before the post, and sell before or after? For pump.fun callouts the board looks at the token's trades from 31 min before to 35 min after the post. For X callers and pasted wallets it reads the wallet's full trade history.</li>
+    </ul>
+    <h2>The data</h2>
+    <ul>
+      <li>Coingecko onchain API: every trade of the token across its pools around the post (<code>/tokens/{address}/trades/range</code>), the caller's wallet trades (<code>/wallets/{address}/trades</code>), and 1-minute and 1-hour candles from the token's two most liquid pools (<code>/pools/{address}/ohlcv</code>), so a pump.fun token is followed across its move from the bonding curve to the AMM.</li>
+      <li>Trades Coingecko flags as anomalous are ignored. A token called more than once by the same caller counts from the first call.</li>
+    </ul>
+    <h2>Read this right</h2>
+    <ul>
+      <li>These are onchain facts about trades, not claims about anyone's intent. Buying before posting can be conviction; selling first is visible to everyone who checks.</li>
+      <li>Not financial advice.</li>
+    </ul>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Coingecko</a> · calls from pump.fun's public feed and X</span>
+  <span>Read-only: no wallet connection, no keys in the browser. Not financial advice.</span>
+</div></footer>
+<div id="tip" role="tooltip" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { h: '24h', hAuto: true, sort: 'calls', board: null, caller: null, audit: null, shown: 12, cost: 0.03 };
+const HL = { '1h': '1 h', '24h': '24 h', '7d': '7 d' };
+const DASH = '<span class="faint">—</span>';
+const bad = x => x == null || !Number.isFinite(x);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pctText = x => x >= 9 ? '×' + (x + 1).toFixed(x >= 99 ? 0 : 1) : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(Math.abs(x) < 0.1 && x !== 0 ? 1 : 0) + '%';
+const pct = x => bad(x) ? DASH : `<span class="${x >= 0 ? 'up' : 'down'}">${pctText(x)}</span>`;
+const share = x => bad(x) ? '—' : Math.round(x * 100) + '%';
+const usd = x => bad(x) ? DASH : '$' + (x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : x >= 1e3 ? (x / 1e3).toFixed(1) + 'k' : x.toFixed(0));
+const big = x => x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : x >= 1e3 ? Math.round(x / 1e3) + 'k' : String(x ?? '');
+const ago = s => s < 120 ? `${Math.round(s)} s` : s < 7200 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
+const since = t => ago(Math.max(0, Date.now() / 1000 - t)) + ' ago';
+const when = t => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
+const initials = s => (String(s ?? '').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2) || '?').toUpperCase();
+const avatar = (src, name, size = 36, cls = '') => `<span class="av ${cls}" style="--s:${size}px" data-i="${esc(initials(name))}">${src
+  ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+const callerName = who => who?.name ?? 'unknown';
+const tokenLink = r => `https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(r.token)}`;
+const latest = r => ['7d', '24h', '1h'].find(k => r.score?.followerReturn?.[k] != null);
+
+// One log scale for every "shown vs got" mark: −95% … ×20.
+const LO = Math.log(0.05), HI = Math.log(20);
+const pos = v => (Math.log(Math.min(20, Math.max(0.05, 1 + v))) - LO) / (HI - LO);
+const TICKS = [[-0.9, '−90%'], [-0.5, '−50%'], [0, '0'], [1, '+100%'], [9, '×10']];
+
+function gapCard(s, h, note) {
+  const shown = s?.medianAdvertisedPeak, got = s?.[`medianFollower${h}`], n = s?.[`followerN${h}`] ?? 0;
+  if (!s || !s.scored) return '';
+  const a = pos(shown ?? 0) * 100, b = pos(got ?? 0) * 100;
+  const pts = (bad(shown) ? '' : `<span class="pt shown-bg" style="left:${a}%" data-tip="Peak the post showed: ${esc(pctText(shown))}"></span>`)
+    + (bad(got) ? '' : `<span class="pt got-bg" style="left:${b}%" data-tip="Followers got after ${HL[h]}: ${esc(pctText(got))}"></span>`);
+  return `<div class="gap-card">
+    <div class="gap-nums">
+      <div><div class="k"><i class="sw shown-bg"></i>What the posts showed</div><div class="big">${bad(shown) ? '—' : pctText(shown)}</div>
+        <div class="s">median peak within 24 h of the post</div></div>
+      <div class="vs" aria-hidden="true">→</div>
+      <div><div class="k"><i class="sw got-bg"></i>What followers got</div><div class="big">${bad(got) ? '<span class="faint">—</span>' : pct(got)}</div>
+        <div class="s">${bad(got) ? `no call is ${HL[h]} old yet` : `median of ${n} call${n > 1 ? 's' : ''}: in 60 s after the post, out after ${HL[h]}, after ${Math.round(state.cost * 100)}% costs`}</div></div>
+    </div>
+    <div class="track" aria-hidden="true"><div class="rail"></div>
+      ${TICKS.map(([v, l]) => `<span class="tick ${v === 0 ? 'zero' : ''}" style="left:${pos(v) * 100}%"></span><span class="tl" style="left:${pos(v) * 100}%">${l}</span>`).join('')}
+      ${bad(shown) || bad(got) ? '' : `<span class="span" style="left:${Math.min(a, b)}%;width:${Math.abs(a - b)}%"></span>`}${pts}</div>
+    ${note ? `<p class="sub" style="margin-top:8px">${note}</p>` : ''}</div>`;
+}
+
+function tiles(s, h, extra = {}) {
+  if (!s || !s.scored) return '';
+  const t = (k, v, sub) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  const n = s[`followerN${h}`];
+  return [
+    t('Calls audited', s.scored, extra.scope ?? 'first call per token'),
+    t(`Follower win rate`, share(s[`followerWinRate${h}`]), n ? `calls up after ${HL[h]}, after costs (${n})` : `none ${HL[h]} old yet`),
+    t('Caller bought first', share(s.callerBoughtFirst), 'calls where the caller\'s wallet bought before posting'),
+    extra.sold != null ? t('Sold into followers', usd(extra.sold), 'by wallets that bought before the post, within 30 min after it') : '',
+    t('Already up before the post', pct(s.medianPreRun), 'median move in the 30 min before'),
+    t('Token age at the post', s.medianAgeSec == null ? '—' : ago(s.medianAgeSec), 'median, from its first pool'),
+  ].join('');
+}
+
+// Shown vs got for one row, on the shared log scale.
+function dumbbell(shown, got, h, W = 200, H = 26) {
+  const x = v => 6 + pos(v) * (W - 12);
+  const grid = TICKS.map(([v]) => `<line x1="${x(v)}" x2="${x(v)}" y1="4" y2="${H - 4}" stroke="${v === 0 ? '#6b717a' : '#2a2d33'}" stroke-width="1"/>`).join('');
+  const line = bad(shown) || bad(got) ? '' : `<line x1="${x(shown)}" x2="${x(got)}" y1="${H / 2}" y2="${H / 2}" stroke="#474b52" stroke-width="2"/>`;
+  const dot = (v, c, label) => bad(v) ? '' : `<circle cx="${x(v)}" cy="${H / 2}" r="5.5" fill="${c}" stroke="#14161a" stroke-width="2"><title>${label}: ${pctText(v)}</title></circle>`;
+  const tip = `Peak the post showed: ${bad(shown) ? '—' : pctText(shown)}<br>Followers got after ${HL[h]}: ${bad(got) ? 'not yet' : pctText(got)}`;
+  return `<svg width="${W}" height="${H}" role="img" aria-label="${esc(tip.replace('<br>', '; '))}" data-tip="${esc(tip)}">${grid}${line}${dot(shown, '#d28e05', 'Shown')}${dot(got, '#338ced', 'Got')}</svg>`;
+}
+function axis(W = 200) {
+  const x = v => 6 + pos(v) * (W - 12);
+  return `<svg width="${W}" height="14" aria-hidden="true">${TICKS.filter(([v]) => v !== -0.5 && v !== 1).map(([v, l]) =>
+    `<text x="${x(v)}" y="11" fill="#6b717a" font-size="10" text-anchor="middle" font-weight="600">${l}</text>`).join('')}</svg>`;
+}
+
+// Price line from 30 min before to 24 h after the post (log price). The time axis gives the first hour,
+// where the action is, half the width: −30 min…post 12%, post…1 h 48%, 1 h…24 h 40%. Hover reads it.
+const SEG = [[-1800, 0], [0, 0.12], [3600, 0.6], [86400, 1]];
+const frac = dt => { for (let i = 1; i < SEG.length; i++) { const [a, fa] = SEG[i - 1], [b, fb] = SEG[i];
+  if (dt <= b || i === SEG.length - 1) return fa + (Math.min(Math.max(dt, a), b) - a) / (b - a) * (fb - fa); } };
+const unfrac = f => { for (let i = 1; i < SEG.length; i++) { const [a, fa] = SEG[i - 1], [b, fb] = SEG[i];
+  if (f <= fb || i === SEG.length - 1) return a + (Math.min(Math.max(f, fa), fb) - fa) / (fb - fa) * (b - a); } };
+const sparks = [];
+function spark(path, W = 120, H = 36, labels = false) {
+  if (!path?.length) return '';
+  const p = path.filter(q => q[1] > 0);
+  const lo = Math.min(...p.map(q => q[1])), hi = Math.max(...p.map(q => q[1]));
+  const x = dt => frac(dt) * W;
+  const y = v => H - 3 - (hi > lo ? (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) : 0.5) * (H - 6);
+  const pts = q => q.map(r => `${x(r[0]).toFixed(1)},${y(r[1]).toFixed(1)}`).join(' ');
+  const pre = p.filter(q => q[0] <= 0), post = p.filter(q => q[0] >= 0);
+  if (pre.length && post.length && post[0][0] > 0) post.unshift(pre.at(-1));
+  const i = sparks.push({ p, x, y, W, H }) - 1;
+  return `<svg class="spark" data-spark="${i}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none" role="img" aria-label="Price from 30 minutes before to 24 hours after the post">
+    <line x1="${x(3600)}" x2="${x(3600)}" y1="0" y2="${H}" stroke="#2a2d33" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    <line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${H}" stroke="#d28e05" stroke-opacity=".7" stroke-width="1" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts(pre)}" fill="none" stroke="#6b717a" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <polyline points="${pts(post)}" fill="none" stroke="#338ced" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <line class="cur" x1="0" x2="0" y1="0" y2="${H}" stroke="#eef0f3" stroke-opacity=".5" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>`
+    + (labels ? `<div class="sl" aria-hidden="true">${[[0, 'post'], [3600, '1 h'], [86400, '24 h']].map(([t, l]) => `<span style="left:${frac(t) * 100}%">${l}</span>`).join('')}</div>` : '');
+}
+
+function callerCell(c) {
+  if (!c) return DASH;
+  if (!c.traded) return '<span class="faint">no trades near the post</span>';
+  if (!c.boughtBeforePost) return `no buy before${c.soldAfterPostUsd ? ` · sold ${usd(c.soldAfterPostUsd)} after` : ''}`;
+  return `<span class="down">bought ${ago(c.firstBuySecBefore)} before</span>`
+    + (c.soldBeforePostUsd ? ` · <span class="down">sold ${usd(c.soldBeforePostUsd)} before posting</span>` : '')
+    + (c.soldAfterPostUsd ? ` · sold ${usd(c.soldAfterPostUsd)} after` : '')
+    + (!bad(c.headStart) ? ` · follower paid ${pctText(c.headStart)} more` : '');
+}
+
+function callsTable(rows, { who = false } = {}) {
+  const head = `<thead><tr><th class="l" scope="col">Token</th>${who ? '<th class="l" scope="col">Caller</th>' : ''}<th class="l" scope="col">Posted (UTC)</th>
+    <th scope="col" title="Move in the 30 min before the post, or since launch for a younger token">Up before</th>
+    <th scope="col" title="Best high within 24 h of the post, vs the price at the post">Peak shown</th>
+    <th scope="col">Follower 1 h</th><th scope="col">24 h</th><th scope="col">7 d</th>
+    <th scope="col" title="Worst point within 24 h for someone who bought 60 s after the post">Worst</th>
+    <th scope="col" title="USD sold in the 30 min after the post by wallets that bought before it">Sold into followers</th>
+    <th class="l" scope="col">Caller's wallet</th><th scope="col">−30 m → +24 h</th></tr></thead>`;
+  const body = rows.filter(r => !r.skip).map(r => {
+    const tok = `<div class="who">${avatar(r.image, r.symbol ?? r.token, 30, 'tok')}<div><b><a href="${tokenLink(r)}" target="_blank" rel="noopener" title="${esc(r.token)}">${esc(r.symbol ?? r.token.slice(0, 6) + '…')}</a></b>
+      <small>${r.kind === 'pump' ? 'pump.fun' : r.kind === 'x' ? 'X' : ''}${!bad(r.pumpPeak) ? ` · pump.fun shows ×${r.pumpPeak.toFixed(2)}` : ''}</small></div></div>`;
+    const posted = r.source?.startsWith('http') ? `<a href="${esc(r.source)}" target="_blank" rel="noopener">${when(r.t0)}</a>` : when(r.t0);
+    const whoCell = who ? `<td class="l"><a href="#/caller/${esc(r.wallet)}">${esc(callerName(r.who))}</a></td>` : '';
+    if (r.error) return `<tr><td class="l">${tok}</td>${whoCell}<td class="l">${posted}</td><td class="err" colspan="9">${esc(r.error)}</td></tr>`;
+    const s = r.score, f = r.flows;
+    return `<tr><td class="l">${tok}</td>${whoCell}<td class="l">${posted}</td>
+      <td>${pct(s.preRun)}${s.ageSec != null && s.ageSec < 7200 ? `<br><small class="faint">${ago(s.ageSec)} old</small>` : ''}</td>
+      <td>${pct(s.advertisedPeak)}${s.peakAfterSec > 0 ? `<br><small class="faint">at ${ago(s.peakAfterSec)}</small>` : ''}</td>
+      <td>${pct(s.followerReturn['1h'])}</td><td>${pct(s.followerReturn['24h'])}</td><td>${pct(s.followerReturn['7d'])}</td>
+      <td>${pct(s.maxDrawdown)}</td>
+      <td>${f ? usd(f.soldIntoFollowersUsd) + (f.soldIntoFollowersWallets ? `<br><small class="faint">${f.soldIntoFollowersWallets} wallets</small>` : '') : DASH}</td>
+      <td class="wrapcell">${callerCell(r.caller)}</td><td>${spark(r.path)}</td></tr>`;
+  }).join('');
+  return head + `<tbody>${body}</tbody>`;
+}
+
+function card(r) {
+  const s = r.score, k = latest(r), c = r.caller;
+  const flags = [];
+  if (c?.boughtBeforePost) flags.push(`<span class="badge warn">Caller bought ${ago(c.firstBuySecBefore)} before</span>`);
+  if (c?.soldBeforePostUsd) flags.push(`<span class="badge warn">Sold ${usd(c.soldBeforePostUsd).replace(/<[^>]+>/g, '')} before posting</span>`);
+  if (r.flows?.soldIntoFollowersUsd >= 100) flags.push(`<span class="badge">${usd(r.flows.soldIntoFollowersUsd)} sold into followers</span>`);
+  if (!bad(r.pumpPeak)) flags.push(`<span class="badge pump">pump.fun shows ×${r.pumpPeak.toFixed(2)}</span>`);
+  return `<article class="card">
+    <div class="head">${avatar(r.image, r.symbol, 34, 'tok')}<a class="sym" href="${tokenLink(r)}" target="_blank" rel="noopener">${esc(r.symbol ?? r.token.slice(0, 6))}</a>
+      <span class="badge ${r.kind}">${r.kind === 'pump' ? 'pump.fun' : 'X'}</span><a class="t" href="${esc(r.source)}" target="_blank" rel="noopener">${since(r.t0)}</a></div>
+    <div class="by">${avatar(r.who?.avatar, callerName(r.who), 22)}<span>called by <a href="#/caller/${esc(r.wallet)}">${esc(callerName(r.who))}</a>${r.who?.followers ? ` · ${big(r.who.followers)} followers` : ''}</span></div>
+    ${r.thesis ? `<q>${esc(r.thesis)}</q>` : ''}
+    <div class="duo">
+      <div><span class="k"><i class="sw shown-bg"></i>Post showed</span><b>${bad(s.advertisedPeak) ? '—' : pctText(s.advertisedPeak)}</b><small>peak${s.peakAfterSec > 0 ? `, ${ago(s.peakAfterSec)} after the post` : ''}</small></div>
+      <div><span class="k"><i class="sw got-bg"></i>Follower got</span><b>${k ? pct(s.followerReturn[k]) : '—'}</b><small>${k ? `bought at +60 s, sold after ${HL[k]}` : 'pending'}</small></div>
+    </div>
+    <div>${spark(r.path, 300, 54, true)}</div>
+    ${flags.length ? `<div class="foot">${flags.join('')}</div>` : ''}
+  </article>`;
+}
+
+// ---------- live board ----------
+function renderBoard() {
+  const b = state.board, h = state.h;
+  if (!b) return;
+  const live = b.totals.scored > 0;
+  $('#live-dot').classList.toggle('off', !b.pro);
+  $('#live-text').textContent = !b.pro ? 'Live board off (no API key)' : `Live · ${b.totals.scored} calls audited${b.updatedAt ? ' · updated ' + since(b.updatedAt) : ''}`;
+  $('#board-gap').innerHTML = live ? gapCard(b.totals, h) : '';
+  $('#board-tiles').innerHTML = live ? tiles(b.totals, h, { scope: `from ${b.totals.callers} callers, last 14 days`, sold: b.totals.soldIntoFollowersUsd }) : '';
+  const got = c => c[`medianFollower${h}`];
+  const list = [...b.callers].filter(c => state.sort === 'calls' || got(c) != null).sort(
+    state.sort === 'calls' ? (p, q) => q.scored - p.scored || (q.who.followers ?? 0) - (p.who.followers ?? 0)
+      : state.sort === 'worst' ? (p, q) => got(p) - got(q) : (p, q) => got(q) - got(p));
+  $('#board').innerHTML = !live ? `<tbody><tr><td class="empty"><b>Collecting the first callouts</b>${b.pending} callout${b.pending === 1 ? '' : 's'} queued.
+      Each one is audited 65 minutes after it was posted, so the board fills in over the first hour.</td></tr></tbody>`
+    : !list.length ? `<tbody><tr><td class="empty"><b>No call is ${HL[h]} old yet</b>Pick a shorter holding time.</td></tr></tbody>`
+    : `<thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Caller</th><th scope="col">Calls</th>
+      <th class="l" scope="col">${axis()}</th><th scope="col">Peak shown</th><th scope="col">Followers got</th><th scope="col">Win rate</th>
+      <th scope="col" title="Calls where the caller's wallet bought before posting">Bought first</th><th scope="col">Sold into followers</th><th scope="col">Last call</th></tr></thead>
+      <tbody>${list.map((c, i) => `<tr class="go" data-href="#/caller/${esc(c.wallet)}" tabindex="0">
+        <td class="l rank">${i + 1}</td>
+        <td class="l"><div class="who">${avatar(c.who.avatar, callerName(c.who))}<div><b><a href="#/caller/${esc(c.wallet)}">${esc(callerName(c.who))}</a></b>
+          <small>${c.kind === 'pump' ? 'pump.fun' : 'X'}${c.who.x ? ' · @' + esc(c.who.x) : ''}${c.who.followers ? ' · ' + big(c.who.followers) : ''}</small></div></div></td>
+        <td>${c.scored}</td>
+        <td class="l">${dumbbell(c.medianAdvertisedPeak, got(c), h)}</td>
+        <td>${pct(c.medianAdvertisedPeak)}</td><td>${pct(got(c))}</td>
+        <td>${c[`followerN${h}`] ? `${share(c[`followerWinRate${h}`])} <small class="faint">of ${c[`followerN${h}`]}</small>` : DASH}</td>
+        <td>${share(c.callerBoughtFirst)}</td><td>${usd(c.soldIntoFollowersUsd)}</td><td class="faint">${since(c.lastT0)}</td></tr>`).join('')}</tbody>`;
+  $('#recent').innerHTML = b.recent.slice(0, state.shown).map(card).join('') || '';
+  $('#more').hidden = b.recent.length <= state.shown;
+}
+
+async function loadBoard() {
+  try {
+    const b = await (await fetch('/api/board')).json();
+    state.board = b; state.cost = b.assumedCost ?? state.cost;
+    if (state.hAuto) state.h = b.totals.followerN24h ? '24h' : '1h';   // until the reader picks: 24 h once any call is that old
+    syncSeg();
+    renderBoard();
+  } catch {
+    $('#live-text').textContent = 'Offline';
+  }
+}
+
+// ---------- one caller ----------
+async function loadCaller(wallet) {
+  $('#caller-head').innerHTML = '<div class="skel" style="height:72px;width:100%"></div>';
+  $('#caller-gap').innerHTML = $('#caller-tiles').innerHTML = $('#caller-calls').innerHTML = '';
+  const r = await fetch(`/api/caller?wallet=${encodeURIComponent(wallet)}`);
+  const c = r.ok ? await r.json() : null;
+  state.caller = c;
+  if (!c) { $('#caller-head').innerHTML = '<p class="empty"><b>No audited calls for this wallet yet.</b></p>'; return; }
+  renderCaller();
+}
+function renderCaller() {
+  const c = state.caller, h = state.h;
+  if (!c) return;
+  const name = callerName(c.who), got = c[`medianFollower${h}`];
+  document.title = `${name}: calls audited · Callout Auditor`;
+  const text = `${name}'s last ${c.scored} calls, audited onchain: the posts showed a median ${bad(c.medianAdvertisedPeak) ? '—' : pctText(c.medianAdvertisedPeak)} peak. `
+    + (bad(got) ? '' : `Followers who bought 60 s later got ${pctText(got)} after ${HL[h]}. `)
+    + (bad(c.callerBoughtFirst) ? '' : `The caller's wallet bought first on ${share(c.callerBoughtFirst)} of calls.`);
+  const intent = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.href)}`;
+  $('#caller-head').innerHTML = `${avatar(c.who.avatar, name, 72)}<div><h1>${esc(name)}</h1><div class="meta">
+      <span class="badge ${c.kind}">${c.kind === 'pump' ? 'pump.fun caller' : 'X caller'}</span>
+      ${c.who.x ? `<a href="https://x.com/${encodeURIComponent(c.who.x)}" target="_blank" rel="noopener">@${esc(c.who.x)}</a>` : ''}
+      ${c.who.followers ? `<span>${big(c.who.followers)} followers</span>` : ''}
+      <a href="https://solscan.io/account/${encodeURIComponent(c.wallet)}" target="_blank" rel="noopener" title="${esc(c.wallet)}">wallet ${esc(c.wallet.slice(0, 4))}…${esc(c.wallet.slice(-4))}</a></div></div>
+    <div class="acts"><button class="btn" id="copy">Copy link</button><a class="btn primary" href="${intent}" target="_blank" rel="noopener">Share on X</a></div>`;
+  $('#copy').onclick = async e => { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copied'; };
+  $('#caller-gap').innerHTML = gapCard(c, h);
+  $('#caller-tiles').innerHTML = tiles(c, h, { scope: 'first call per token, last 14 days', sold: c.soldIntoFollowersUsd });
+  $('#caller-calls').innerHTML = callsTable(c.rows);
+}
+
+// ---------- audit anyone ----------
+$('#run').onclick = async () => {
+  const input = $('#input').value.trim();
+  if (!input) return $('#input').focus();
+  $('#run').disabled = true;
+  $('#audit-gap').innerHTML = $('#audit-tiles').innerHTML = '';
+  $('#audit-block').hidden = true;
+  $('#status').textContent = 'Reading the posts…';
+  const rows = [];
+  let total = 0;
+  try {
+    const res = await fetch('/api/audit', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ input, wallet: $('#wallet').value.trim() }) });
+    if (!res.ok) throw new Error(await res.text());
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
+        if (m.type === 'start') {
+          total = m.calls;
+          if (!total) throw new Error('No contract addresses found in those posts.');
+          $('#status').textContent = `${m.wallet && m.pro ? 'Loading the caller wallet\'s trades, then auditing' : 'Auditing'} ${total} call${total > 1 ? 's' : ''}${m.pro ? '' : ' (keyless mode: candles only, about a minute per call)'}…`;
+        } else if (m.type === 'call') {
+          rows.push(m);
+          $('#audit-block').hidden = false;
+          $('#audit-calls').innerHTML = callsTable(rows);
+          $('#status').textContent = `Audited ${rows.length} of ${total}…`;
+        } else if (m.type === 'summary') {
+          state.audit = m;
+          $('#audit-gap').innerHTML = gapCard(m, m.followerN24h ? '24h' : '1h');
+          $('#audit-tiles').innerHTML = tiles(m, m.followerN24h ? '24h' : '1h', { scope: `first call per token${m.skipped ? ` · ${m.skipped} wallet address${m.skipped > 1 ? 'es' : ''} skipped` : ''}` });
+          $('#status').textContent = '';
+        } else if (m.type === 'error') throw new Error(m.error);
+      }
+    }
+  } catch (e) {
+    $('#status').innerHTML = `<span class="down">${esc(e.message)}</span>`;
+  } finally {
+    $('#run').disabled = false;
+  }
+};
+document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { $('#input').value = b.dataset.ex; $('#wallet').value = b.dataset.w; });
+
+// ---------- controls, routing, hover ----------
+function syncSeg() {
+  document.querySelectorAll('[data-h]').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === state.h));
+  document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === state.sort));
+  document.querySelectorAll('.cost').forEach(e => e.textContent = Math.round(state.cost * 100) + '%');
+}
+document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { state.h = b.dataset.h; state.hAuto = false; syncSeg(); renderBoard(); renderCaller(); });
+document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort = b.dataset.sort; syncSeg(); renderBoard(); });
+$('#more').onclick = () => { state.shown += 12; renderBoard(); };
+$('#board').addEventListener('click', e => { const tr = e.target.closest('tr.go'); if (tr && !e.target.closest('a')) location.hash = tr.dataset.href; });
+$('#board').addEventListener('keydown', e => { const tr = e.target.closest('tr.go'); if (tr && e.key === 'Enter') location.hash = tr.dataset.href; });
+
+function route() {
+  const [, view = '', arg] = (location.hash.slice(1) || '/').split('/');
+  const name = { '': 'board', caller: 'caller', audit: 'audit', method: 'method' }[view] ?? 'board';
+  document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== name);
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  if (name !== 'caller') document.title = 'Callout Auditor';
+  if (name === 'caller' && arg) loadCaller(decodeURIComponent(arg));
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+const tip = $('#tip');
+function showTip(html, e) {
+  tip.innerHTML = html; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 14) + 'px';
+  tip.style.top = (e.clientY + 16 + r.height > innerHeight ? e.clientY - r.height - 12 : e.clientY + 16) + 'px';
+}
+let lastSpark = null;
+document.addEventListener('mousemove', e => {
+  const el = e.target.closest?.('[data-spark]');
+  if (lastSpark && lastSpark !== el) lastSpark.querySelector('.cur').setAttribute('visibility', 'hidden');
+  lastSpark = el;
+  if (el) {
+    const sp = sparks[+el.dataset.spark], b = el.getBoundingClientRect();
+    const dt = unfrac((e.clientX - b.left) / b.width);
+    const near = sp.p.reduce((m, q) => Math.abs(q[0] - dt) < Math.abs(m[0] - dt) ? q : m);
+    const ref = [...sp.p].reverse().find(q => q[0] <= 0) ?? sp.p[0];
+    const cur = el.querySelector('.cur');
+    cur.setAttribute('x1', sp.x(near[0])); cur.setAttribute('x2', sp.x(near[0])); cur.setAttribute('visibility', 'visible');
+    return showTip(`<b>${near[0] < 0 ? ago(-near[0]) + ' before' : near[0] === 0 ? 'At' : ago(near[0]) + ' after'} the post</b><br>${pct(near[1] / ref[1] - 1)} vs the posted price`, e);
+  }
+  const t = e.target.closest?.('[data-tip]');
+  if (t) return showTip(t.dataset.tip, e);
+  tip.hidden = true;
+});
+
+syncSeg();
+route();
+loadBoard();
+setInterval(() => { if (!$('#view-board').hidden) loadBoard(); }, 60_000);
+</script>
+</body>
+</html>

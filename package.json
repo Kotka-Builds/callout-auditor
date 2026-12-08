@@ -1,0 +1,9 @@
+{
+  "name": "callout-auditor",
+  "version": "1.0.0",
+  "description": "Solana callouts audited onchain with Coingecko API: what the post showed vs what followers got.",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=20.12" },
+  "scripts": { "start": "node server.mjs", "test": "node test.mjs" }
+}

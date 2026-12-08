@@ -1,0 +1,14 @@
+# Render Blueprint: New > Blueprint, pick this repo, paste your Coingecko key when asked.
+services:
+  - type: web
+    name: callout-auditor
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.mjs
+    healthCheckPath: /api/board
+    envVars:
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: NODE_VERSION
+        value: "24"
