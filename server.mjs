@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { parseInput } from './lib/sources.mjs';
 import { auditCall, callerTrades, summarize, PRO, ASSUMED_COST } from './lib/audit.mjs';
-import { startWatcher, board, caller } from './lib/watch.mjs';
+import { startWatcher, board, caller, exportStore } from './lib/watch.mjs';
 
 const MAX_CALLS = 25;
 const PORT = process.env.PORT || 3010;
@@ -18,6 +18,7 @@ createServer(async (req, res) => {
   const json = o => { res.writeHead(o ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (req.method === 'GET' && url.pathname === '/api/board') return json({ ...board(), pro: PRO, assumedCost: ASSUMED_COST });
   if (req.method === 'GET' && url.pathname === '/api/caller') return json(caller(url.searchParams.get('wallet')));
+  if (req.method === 'GET' && url.pathname === '/api/export') return json(exportStore());
   if (req.method !== 'POST' || url.pathname !== '/api/audit') return res.writeHead(404).end();
 
   let body = '';

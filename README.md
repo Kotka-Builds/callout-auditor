@@ -11,6 +11,8 @@ wallet did around it, and what a follower who bought 60 seconds later actually g
 
 Built for **Long Tail: a Coingecko API Hackathon on Solana** (Analytics, Data & Media track).
 
+**Live: https://callout-auditor.onrender.com**
+
 <!-- screenshots: docs/summary.png, docs/table.png -->
 
 ## What it shows
@@ -45,6 +47,10 @@ node test.mjs               # checks the scoring math
 
 Optional settings in `.env`: `MIN_FOLLOWERS` (pump.fun callers to track, default 20000) and `REQUESTS_PER_HOUR`
 (the watcher's Coingecko budget, default 600, shared with pasted audits).
+
+Deploying: `render.yaml` sets it up on Render's free plan (New > Blueprint, paste the key). A free host's disk is
+wiped on every deploy, and the server then starts from `seed.json`, so refresh it from the live site before each push:
+`node snapshot.mjs` (it reads `/api/export`).
 
 The live board needs a key. Without one the Audit tab falls back to the keyless GeckoTerminal API: candles only (no
 trade-level entries, order flow or caller wallet), and about a minute per call because of rate limits.
@@ -96,7 +102,9 @@ in the posts, including pump.fun and DEX links.
 ## Project layout
 
 ```
-server.mjs          HTTP server: page, /api/board, /api/caller, /api/audit (NDJSON stream)
+server.mjs          HTTP server: page, /api/board, /api/caller, /api/export, /api/audit (NDJSON stream)
+snapshot.mjs        Saves the live board's state to seed.json before a deploy
+seed.json           The state a fresh server starts from
 lib/cg.mjs          Coingecko client (Pro API with key, GeckoTerminal without), throttle, disk cache
 lib/audit.mjs       Scoring: posted price, follower returns, order flow, caller position, summary
 lib/sources.mjs     Reads calls from X, Telegram and manual rows

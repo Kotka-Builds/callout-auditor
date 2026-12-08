@@ -4,6 +4,12 @@
   "description": "Solana callouts audited onchain with Coingecko API: what the post showed vs what followers got.",
   "license": "MIT",
   "private": true,
-  "engines": { "node": ">=20.12" },
-  "scripts": { "start": "node server.mjs", "test": "node test.mjs" }
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test.mjs",
+    "snapshot": "node snapshot.mjs"
+  }
 }
