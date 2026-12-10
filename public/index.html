@@ -186,6 +186,54 @@
   .skel { background:linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size:200% 100%; animation:sh 1.4s infinite linear; border-radius:12px; }
   @keyframes sh { to { background-position:-200% 0; } }
 
+  /* just called + watch list */
+  .h-live { display:flex; align-items:center; gap:10px; }
+  .just { display:grid; grid-template-columns:minmax(0, 1fr) 340px; gap:16px; align-items:start; }
+  .jc-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; }
+  .jc { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:13px 14px; display:flex; flex-direction:column; gap:9px; min-width:0; }
+  .jc.watched { border-color:rgba(210,142,5,.6); box-shadow:0 0 0 1px rgba(210,142,5,.25) inset; }
+  .jc .head { display:flex; align-items:center; gap:9px; }
+  .jc .sym { font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jc .t { margin-left:auto; color:var(--faint); font-size:12px; white-space:nowrap; }
+  .jc .by { display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--dim); }
+  .jc .by a { color:var(--text); font-weight:600; }
+  .rec { background:var(--surface-2); border-radius:10px; padding:8px 10px; }
+  .rec .k { color:var(--dim); font-size:11.5px; display:block; }
+  .rec b { font-size:19px; letter-spacing:-.02em; margin-right:6px; }
+  .rec small { color:var(--faint); font-size:11.5px; }
+  .jc .foot { display:flex; flex-wrap:wrap; gap:6px; }
+  .badge.mine { color:#f0c46a; border-color:rgba(210,142,5,.35); background:rgba(210,142,5,.08); }
+  .watch { margin-top:0; position:sticky; top:78px; }
+  .watch h3 { margin:0; font-size:17px; }
+  .watch form { display:flex; gap:8px; margin:14px 0 8px; }
+  .watch form input { flex:1; min-width:0; }
+  .watch .chips { margin:4px 0 12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:3px 7px 3px 4px; font-size:12.5px; color:var(--text); }
+  a.chip:hover { text-decoration:none; border-color:rgba(255,255,255,.2); }
+  .chip small { color:var(--faint); }
+  .chip button { background:none; border:0; color:var(--faint); cursor:pointer; font-size:15px; line-height:1; padding:0 2px; }
+  .chip button:hover { color:var(--text); }
+  .pattern { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
+  .pattern .k { color:var(--dim); font-size:11.5px; line-height:1.3; display:block; }
+  .pattern b { display:block; font-size:19px; letter-spacing:-.02em; margin:2px 0; }
+  .toasts { position:fixed; right:18px; bottom:18px; z-index:60; display:flex; flex-direction:column; gap:10px; width:min(380px, calc(100vw - 36px)); }
+  .toast { background:#0f1114; border:1px solid rgba(210,142,5,.55); border-radius:12px; padding:12px 14px; box-shadow:0 10px 30px rgba(0,0,0,.5); display:flex; gap:10px; align-items:flex-start; font-size:13.5px; cursor:pointer; }
+  .toast p { margin:3px 0 0; color:var(--dim); font-size:12.5px; line-height:1.45; }
+  .toast button { margin-left:auto; background:none; border:0; color:var(--faint); cursor:pointer; font-size:17px; line-height:1; }
+  details.unranked { margin-top:12px; color:var(--dim); font-size:13.5px; }
+  details.unranked summary { cursor:pointer; width:max-content; max-width:100%; }
+  details.unranked .chips { margin-top:10px; }
+  .sw.ring { background:transparent; border:2px solid var(--got); }
+  .pile { display:grid; grid-template-columns:150px 400px 1fr; gap:4px 22px; align-items:center; }
+  .pile > .cell { padding:9px 0; border-bottom:1px solid var(--line); }
+  .pile svg { display:block; max-width:100%; height:auto; }
+  .pile b { display:block; } .pile small { color:var(--faint); font-size:12px; }
+  .pile .nums { color:var(--dim); font-size:13.5px; font-variant-numeric:tabular-nums; }
+  .headline { font-size:17px; line-height:1.45; margin:0 0 14px; color:var(--text); max-width:860px; }
+  @media (max-width: 960px) { .just { grid-template-columns:1fr; } .watch { position:static; } }
+  @media (max-width: 760px) { .pile { grid-template-columns:1fr; } .pile > .cell { border:0; padding:2px 0; } .pile > .cell.end { border-bottom:1px solid var(--line); padding-bottom:12px; } }
+
   @media (max-width: 760px) {
     .top .wrap { gap:10px; padding:0 14px; } .brand span { display:none; } nav a { padding:6px 8px; font-size:13.5px; } .live #live-text { display:none; }
     .gap-nums { grid-template-columns:1fr; } .gap-nums .vs { display:none; } .gap-nums > div:last-child { text-align:left; } .gap-nums > div:last-child .k { justify-content:flex-start; }
@@ -212,7 +260,7 @@
     <div class="hero">
       <p class="eyebrow">Solana callouts · audited onchain</p>
       <h1>Callers post the peak.<br><span>Followers buy it.</span></h1>
-      <p class="lede">Every pump.fun callout from accounts with 20k+ followers, plus X callers who post contract addresses,
+      <p class="lede">pump.fun callouts from accounts with 20k+ followers, plus X callers who post contract addresses,
         checked against Coingecko's onchain trades: what the post showed, what the caller's own wallet did,
         and what someone who bought 60 seconds later actually got.</p>
       <div class="controls">
@@ -223,19 +271,46 @@
     <div id="board-gap"></div>
     <div id="board-tiles" class="tiles"></div>
 
+    <section class="block" aria-labelledby="just-h">
+      <div class="block-head"><div><h2 id="just-h" class="h-live"><span class="dot" aria-hidden="true"></span>Just called</h2>
+        <p class="sub">Calls posted in the last 2 hours, next to what followers of the same caller got before.</p></div></div>
+      <div class="just">
+        <div><div id="just" class="jc-list"></div><button class="btn more" id="just-more" hidden>Show more</button></div>
+        <aside class="panel watch" aria-labelledby="watch-h">
+          <h3 id="watch-h">Watch my tokens</h3>
+          <p class="sub">Get an alert when a tracked caller posts a token you hold. Your list stays in this browser and is never sent anywhere. Alerts work while this tab is open.</p>
+          <form id="watch-form"><input id="watch-input" spellcheck="false" autocomplete="off" placeholder="Token address or pump.fun link" aria-label="Token address or pump.fun link">
+            <button class="btn primary">Watch</button></form>
+          <p id="watch-msg" class="sub" role="status" aria-live="polite"></p>
+          <div id="watch-list" class="chips"></div>
+          <button class="btn" id="alerts-btn" type="button">Turn on browser alerts</button>
+          <div class="pattern" id="pattern"></div>
+        </aside>
+      </div>
+    </section>
+
     <section class="block" aria-labelledby="callers-h">
       <div class="block-head">
-        <div><h2 id="callers-h">Callers</h2><p class="sub">Medians per caller. Open a caller to see every call.</p></div>
+        <div><h2 id="callers-h">Callers</h2><p class="sub">Medians per caller, ranked once a caller has 5 calls at this holding time. Open a caller to see every call.</p></div>
         <div class="seg" id="sort" role="group" aria-label="Sort callers">
           <button data-sort="calls">Most calls</button><button data-sort="worst">Worst for followers</button><button data-sort="best">Best for followers</button></div>
       </div>
       <div class="legend"><span><i class="sw shown-bg"></i>Peak the post showed (within 24 h)</span><span><i class="sw got-bg"></i>What followers got</span></div>
       <div class="table-wrap"><table id="board"></table></div>
+      <details class="unranked" id="unranked" hidden></details>
+    </section>
+
+    <section class="block" aria-labelledby="pile-h" id="pile-block" hidden>
+      <div class="block-head"><div><h2 id="pile-h">Pile-ons</h2>
+        <p class="sub">Followers' median result, by how many tracked callers posted the same token within 24 h.</p></div></div>
+      <div class="panel" style="margin-top:0"><div id="pile-head"></div>
+        <div class="legend"><span><i class="sw ring"></i>Sold after 1 h</span><span><i class="sw got-bg"></i>Sold after 24 h</span></div>
+        <div class="pile" id="pile"></div></div>
     </section>
 
     <section class="block" aria-labelledby="recent-h">
       <div class="block-head"><div><h2 id="recent-h">Latest audited callouts</h2>
-        <p class="sub">Each call is audited 65 min after it was posted, then again at 24 h and 7 d.</p></div></div>
+        <p class="sub">Each call is audited 24 h after it was posted (that audit covers its 1 h result too). Its 7 d price is checked a week after the post.</p></div></div>
       <div id="recent" class="cards"></div>
       <button class="btn more" id="more" hidden>Show more</button>
     </section>
@@ -295,15 +370,24 @@
       <li><b>Posted price</b>: the last trade before the post.</li>
       <li><b>Peak the post showed</b>: the best high within 24 h of the post, measured from the posted price. This is the number callers screenshot.</li>
       <li><b>Follower entry</b>: the first trade at least 60 s after the post. People need time to read, copy the address and swap.</li>
-      <li><b>What followers got</b>: sell at the first trade after 1 h, 24 h or 7 d, minus <span class="cost">3%</span> round-trip fees and slippage. Blank until that time has passed.</li>
+      <li><b>What followers got</b>: sell at the first price after 1 h, 24 h or 7 d, minus <span class="cost">3%</span> round-trip fees and slippage. The 1 h price comes from trades and 1-minute candles; the 24 h and 7 d prices are the first hourly candle close at or after that time. Blank until that time has passed.</li>
       <li><b>Worst</b>: the lowest point within 24 h for that follower.</li>
       <li><b>Already up before the post</b>: the move in the 30 min before the post, or since launch for a younger token.</li>
       <li><b>Sold into followers</b>: USD sold in the 30 min after the post by wallets that had bought before it.</li>
       <li><b>Caller's wallet</b>: did it buy before the post, and sell before or after? For pump.fun callouts the board looks at the token's trades from 31 min before to 35 min after the post. For X callers and pasted wallets it reads the wallet's full trade history.</li>
+      <li><b>Pile-ons</b>: how many different tracked callers posted the same token within 24 h of a call, that call included.</li>
+      <li><b>Caller ranking</b>: a caller is ranked once they have 5 calls old enough for the chosen holding time. Fewer than that, and one lucky or unlucky call would decide their place.</li>
+    </ul>
+    <h2>When calls are audited</h2>
+    <ul>
+      <li><b>Just called</b> shows calls the moment the feed has them, with the caller's record so far. Nothing about the new call is measured yet.</li>
+      <li>Each call is audited once, 24 h after the post. That one audit covers the 1 h and 24 h results. A week after the post, its 7 d price is checked.</li>
+      <li>Calls on the same token posted close together share one download of the token's trades. The board stays within a fixed Coingecko request budget per hour; when more calls arrive than it can audit, the newest go first and the rest wait.</li>
+      <li><b>Watch my tokens</b> runs in your browser: the list is saved there, and the page checks each refresh of the board against it. No address you enter leaves your browser.</li>
     </ul>
     <h2>The data</h2>
     <ul>
-      <li>Coingecko onchain API: every trade of the token across its pools around the post (<code>/tokens/{address}/trades/range</code>), the caller's wallet trades (<code>/wallets/{address}/trades</code>), and 1-minute and 1-hour candles from the token's two most liquid pools (<code>/pools/{address}/ohlcv</code>), so a pump.fun token is followed across its move from the bonding curve to the AMM.</li>
+      <li>Coingecko onchain API: every trade of the token across its pools around the post (<code>/tokens/{address}/trades/range</code>), the caller's wallet trades (<code>/wallets/{address}/trades</code>), and 1-minute candles for the first 2 hours and 1-hour candles after (<code>/pools/{address}/ohlcv</code>). Candles come from the token's most liquid pool, plus the runner-up when that pool opened near the post, so a pump.fun token is followed across its move from the bonding curve to the AMM.</li>
       <li>Trades Coingecko flags as anomalous are ignored. A token called more than once by the same caller counts from the first call.</li>
     </ul>
     <h2>Read this right</h2>
@@ -319,10 +403,12 @@
   <span>Read-only: no wallet connection, no keys in the browser. Not financial advice.</span>
 </div></footer>
 <div id="tip" role="tooltip" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
 const $ = s => document.querySelector(s);
-const state = { h: '24h', hAuto: true, sort: 'calls', board: null, caller: null, audit: null, shown: 12, cost: 0.03 };
+const state = { h: '24h', hAuto: true, sort: 'calls', board: null, caller: null, audit: null, shown: 12, justShown: 8, cost: 0.03 };
+const MIN_RANK = 5;   // calls at the chosen holding time before a caller is ranked
 const HL = { '1h': '1 h', '24h': '24 h', '7d': '7 d' };
 const DASH = '<span class="faint">—</span>';
 const bad = x => x == null || !Number.isFinite(x);
@@ -488,14 +574,18 @@ function renderBoard() {
   $('#live-dot').classList.toggle('off', !b.pro);
   $('#live-text').textContent = !b.pro ? 'Live board off (no API key)' : `Live · ${b.totals.scored} calls audited${b.updatedAt ? ' · updated ' + since(b.updatedAt) : ''}`;
   $('#board-gap').innerHTML = live ? gapCard(b.totals, h) : '';
-  $('#board-tiles').innerHTML = live ? tiles(b.totals, h, { scope: `from ${b.totals.callers} callers, last 14 days`, sold: b.totals.soldIntoFollowersUsd }) : '';
-  const got = c => c[`medianFollower${h}`];
-  const list = [...b.callers].filter(c => state.sort === 'calls' || got(c) != null).sort(
+  $('#board-tiles').innerHTML = live ? tiles(b.totals, h, { scope: `from ${b.totals.callers} callers, last ${b.keepDays ?? 9} days`, sold: b.totals.soldIntoFollowersUsd }) : '';
+  const got = c => c[`medianFollower${h}`], nAt = c => c[`followerN${h}`] ?? 0;
+  const list = b.callers.filter(c => nAt(c) >= MIN_RANK && got(c) != null).sort(
     state.sort === 'calls' ? (p, q) => q.scored - p.scored || (q.who.followers ?? 0) - (p.who.followers ?? 0)
       : state.sort === 'worst' ? (p, q) => got(p) - got(q) : (p, q) => got(q) - got(p));
+  const rest = b.callers.filter(c => !list.includes(c)).sort((p, q) => nAt(q) - nAt(p) || q.scored - p.scored);
+  $('#unranked').hidden = !live || !rest.length;
+  $('#unranked').innerHTML = `<summary>Not ranked yet: ${rest.length} caller${rest.length > 1 ? 's' : ''} with fewer than ${MIN_RANK} calls ${HL[h]} old</summary>
+    <div class="chips">${rest.map(c => `<a class="chip" href="#/caller/${esc(c.wallet)}">${avatar(c.who.avatar, callerName(c.who), 18)}${esc(callerName(c.who))} <small>${nAt(c)}</small></a>`).join('')}</div>`;
   $('#board').innerHTML = !live ? `<tbody><tr><td class="empty"><b>Collecting the first callouts</b>${b.pending} callout${b.pending === 1 ? '' : 's'} queued.
       Each one is audited 65 minutes after it was posted, so the board fills in over the first hour.</td></tr></tbody>`
-    : !list.length ? `<tbody><tr><td class="empty"><b>No call is ${HL[h]} old yet</b>Pick a shorter holding time.</td></tr></tbody>`
+    : !list.length ? `<tbody><tr><td class="empty"><b>No caller has ${MIN_RANK} calls ${HL[h]} old yet</b>Pick a shorter holding time.</td></tr></tbody>`
     : `<thead><tr><th class="l" scope="col">#</th><th class="l" scope="col">Caller</th><th scope="col">Calls</th>
       <th class="l" scope="col">${axis()}</th><th scope="col">Peak shown</th><th scope="col">Followers got</th><th scope="col">Win rate</th>
       <th scope="col" title="Calls where the caller's wallet bought before posting">Bought first</th><th scope="col">Sold into followers</th><th scope="col">Last call</th></tr></thead>
@@ -510,6 +600,146 @@ function renderBoard() {
         <td>${share(c.callerBoughtFirst)}</td><td>${usd(c.soldIntoFollowersUsd)}</td><td class="faint">${since(c.lastT0)}</td></tr>`).join('')}</tbody>`;
   $('#recent').innerHTML = b.recent.slice(0, state.shown).map(card).join('') || '';
   $('#more').hidden = b.recent.length <= state.shown;
+  renderJust();
+  renderPile();
+}
+
+// ---------- just called, watch list, alerts ----------
+const saved = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: the list lasts this visit */ } },
+};
+let watch = saved.get('ca.watch', []);                  // [{ token, symbol, image }]
+const alerted = new Set(saved.get('ca.alerted', []));   // call ids already alerted on
+const watched = t => watch.some(w => w.token === t);
+
+// A caller's record before this call: followers' median at 24 h, or at 1 h while nothing is 24 h old.
+function record(r) {
+  const k = r?.followerN24h ? '24h' : r?.followerN1h ? '1h' : null;
+  if (!k) return { html: '<span class="k">Followers of their past calls</span><small>No audited calls yet</small>', text: 'no audited calls yet' };
+  const m = r[`medianFollower${k}`], n = r[`followerN${k}`];
+  const up = k === '24h' && !bad(r.followerWinRate24h) ? ` · ${Math.round(r.followerWinRate24h * n)} of ${n} up` : ` · ${n} call${n > 1 ? 's' : ''}`;
+  return { html: `<span class="k">Followers of their past calls</span><b>${pct(m)}</b><small>median after ${HL[k]}${up}${n < MIN_RANK ? ' · few calls' : ''}</small>`,
+    text: `${pctText(m)} median after ${HL[k]} (${n} call${n > 1 ? 's' : ''})` };
+}
+
+function jcCard(c, b) {
+  const due = c.t0 + (b.checks?.[0] ?? 87300) - Date.now() / 1000, mine = watched(c.token);
+  const flags = [
+    mine ? '<span class="badge mine">On your watch list</span>' : '',
+    c.pile >= 2 ? `<span class="badge">${c.pile} callers on this token in 24 h</span>` : '',
+    `<span class="badge">${due > 0 ? `audit in ${ago(due)}` : 'audit queued'}</span>`,
+  ].join('');
+  return `<article class="jc${mine ? ' watched' : ''}" id="jc-${esc(c.id)}">
+    <div class="head">${avatar(c.image, c.symbol ?? c.token, 30, 'tok')}<a class="sym" href="${tokenLink(c)}" target="_blank" rel="noopener" title="${esc(c.token)}">${esc(c.symbol ?? c.token.slice(0, 6) + '…')}</a>
+      <span class="badge ${c.kind}">${c.kind === 'pump' ? 'pump.fun' : 'X'}</span><a class="t" href="${esc(c.source)}" target="_blank" rel="noopener">${since(c.t0)}</a></div>
+    <div class="by">${avatar(c.who?.avatar, callerName(c.who), 20)}<span>called by <a href="#/caller/${esc(c.wallet)}">${esc(callerName(c.who))}</a>${c.who?.followers ? ` · ${big(c.who.followers)} followers` : ''}</span></div>
+    <div class="rec">${record(c.record).html}</div>
+    <div class="foot">${flags}</div></article>`;
+}
+
+function renderJust() {
+  const b = state.board, list = b?.justCalled ?? [];
+  if (!b) return;
+  $('#just').innerHTML = list.length ? list.slice(0, state.justShown).map(c => jcCard(c, b)).join('')
+    : '<p class="empty"><b>No calls in the last 2 hours</b>The feed is read every 3 minutes.</p>';
+  $('#just-more').hidden = list.length <= state.justShown;
+  const t = b.totals;
+  $('#pattern').innerHTML = !t.scored ? '' : `
+    <div><span class="k">The peak came</span><b>${bad(t.medianPeakAfterSec) ? '—' : ago(t.medianPeakAfterSec)}</b><span class="k">after the post</span></div>
+    <div><span class="k">Peak vs the price 1 min in</span><b>${pct(t.medianPeakOverEntry)}</b></div>
+    <div><span class="k">Followers after 24 h</span><b>${pct(t.medianFollower24h)}</b></div>
+    <p class="sub" style="grid-column:1/-1;margin:0">What usually happened after a call: medians of ${t.scored} audited calls. Past calls, not a forecast.</p>`;
+  renderWatch();
+}
+
+function renderWatch() {
+  $('#watch-list').innerHTML = watch.map(w => `<span class="chip">${avatar(w.image, w.symbol ?? w.token, 18, 'tok')}<span title="${esc(w.token)}">${esc(w.symbol ?? w.token.slice(0, 4) + '…' + w.token.slice(-4))}</span>
+    <button type="button" data-unwatch="${esc(w.token)}" aria-label="Stop watching ${esc(w.symbol ?? w.token)}">×</button></span>`).join('');
+  const btn = $('#alerts-btn');
+  btn.hidden = !('Notification' in window);
+  if (btn.hidden) return;
+  const p = Notification.permission;
+  btn.disabled = p !== 'default';
+  btn.textContent = p === 'granted' ? 'Browser alerts are on' : p === 'denied' ? 'Alerts are blocked in this browser' : 'Turn on browser alerts';
+}
+
+function toast(title, body, id) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<div><b>${esc(title)}</b><p>${esc(body)}</p></div><button type="button" aria-label="Dismiss">×</button>`;
+  el.onclick = e => { if (!e.target.closest('button')) { location.hash = '#/'; setTimeout(() => document.getElementById('jc-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); } el.remove(); };
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), 30_000);
+}
+
+// Each new call on a watched token alerts once: on this page, and as a browser notification if allowed.
+function checkAlerts() {
+  for (const c of state.board?.justCalled ?? []) {
+    if (!watched(c.token) || alerted.has(c.id)) continue;
+    alerted.add(c.id);
+    const title = `${c.symbol ?? 'A token you watch'} was just called`;
+    const body = `${callerName(c.who)}${c.who?.followers ? ` (${big(c.who.followers)} followers)` : ''} posted it ${since(c.t0)}. Followers of their past calls: ${record(c.record).text}.`;
+    toast(title, body, c.id);
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification(title, { body, icon: c.image ?? undefined, tag: c.id });
+      n.onclick = () => { focus(); location.hash = '#/'; };
+    }
+  }
+  saved.set('ca.alerted', [...alerted].slice(-300));
+}
+
+$('#watch-form').onsubmit = e => {
+  e.preventDefault();
+  const say = m => { $('#watch-msg').textContent = m; };
+  const token = $('#watch-input').value.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/)?.[0];
+  if (!token) return say('That doesn\'t look like a Solana token address.');
+  if (watched(token)) return say('That token is already on your list.');
+  if (watch.length >= 50) return say('The list holds up to 50 tokens.');
+  const known = [...(state.board?.justCalled ?? []), ...(state.board?.recent ?? [])].find(r => r.token === token);
+  watch.push({ token, symbol: known?.symbol ?? null, image: known?.image ?? null });
+  saved.set('ca.watch', watch);
+  $('#watch-input').value = '';
+  say(`Watching ${known?.symbol ?? 'it'}. You'll get an alert when a tracked caller posts it.`);
+  renderJust();
+  checkAlerts();
+};
+$('#watch-list').addEventListener('click', e => {
+  const t = e.target.closest('[data-unwatch]')?.dataset.unwatch;
+  if (!t) return;
+  watch = watch.filter(w => w.token !== t);
+  saved.set('ca.watch', watch);
+  renderJust();
+});
+$('#alerts-btn').onclick = async () => { await Notification.requestPermission(); renderWatch(); };
+$('#just-more').onclick = () => { state.justShown += 8; renderJust(); };
+
+// ---------- pile-ons ----------
+function renderPile() {
+  const b = state.board, g = b?.pileOn;
+  $('#pile-block').hidden = !g?.length || !b.totals.scored;
+  if ($('#pile-block').hidden) return;
+  const one = g.find(x => x.callers === '1'), many = g.find(x => x.callers === '3+');
+  const v = [one?.medianFollower1h, one?.medianFollower24h, many?.medianFollower1h, many?.medianFollower24h];
+  const word = d => d >= 0 ? 'better' : 'worse';
+  $('#pile-head').innerHTML = v.some(bad) ? '' : `<p class="headline">When 3 or more callers posted the same token, followers did ${word(v[2] - v[0])} in the first hour
+    (${pctText(v[2])} vs ${pctText(v[0])} with a lone caller) and ${word(v[3] - v[1])} after 24 h (${pctText(v[3])} vs ${pctText(v[1])}).</p>`;
+  // its own linear scale: the groups all sit between −100% and 0, where the board's log scale bunches them
+  const hi = Math.max(0.25, ...g.flatMap(x => [x.medianFollower1h, x.medianFollower24h]).filter(q => !bad(q)));
+  const W = 400, H = 28, x = q => 10 + (q + 1) / (hi + 1) * (W - 20);
+  const ticks = [-1, -0.75, -0.5, -0.25, 0, ...(hi >= 0.5 ? [0.5] : [])];
+  const grid = ticks.map(q => `<line x1="${x(q)}" x2="${x(q)}" y1="5" y2="${H - 5}" stroke="${q === 0 ? '#6b717a' : '#2a2d33'}"/>`).join('');
+  $('#pile').innerHTML = g.map(gr => {
+    const a = gr.medianFollower1h, z = gr.medianFollower24h, name = gr.callers === '1' ? '1 caller' : `${gr.callers} callers`;
+    const tip = `${name}: followers ${bad(a) ? '—' : pctText(a)} after 1 h, ${bad(z) ? '—' : pctText(z)} after 24 h`;
+    return `<div class="cell"><b>${name}</b><small>${gr.scored} calls</small></div>
+      <div class="cell"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${grid}
+        ${bad(a) || bad(z) ? '' : `<line x1="${x(a)}" x2="${x(z)}" y1="${H / 2}" y2="${H / 2}" stroke="#474b52" stroke-width="2"/>`}
+        ${bad(a) ? '' : `<circle cx="${x(a)}" cy="${H / 2}" r="5.5" fill="#14161a" stroke="#338ced" stroke-width="2.5"/>`}
+        ${bad(z) ? '' : `<circle cx="${x(z)}" cy="${H / 2}" r="6" fill="#338ced" stroke="#14161a" stroke-width="2"/>`}</svg></div>
+      <div class="cell nums end">1 h ${pct(a)} → 24 h ${pct(z)} <small>· ${gr.followerN24h} calls 24 h old</small></div>`;
+  }).join('') + `<div></div><div><svg width="${W}" height="14" viewBox="0 0 ${W} 14" aria-hidden="true">${ticks.map(q =>
+    `<text x="${x(q)}" y="11" fill="#6b717a" font-size="10" text-anchor="middle" font-weight="600">${q === 0 ? '0' : pctText(q)}</text>`).join('')}</svg></div><div></div>`;
 }
 
 async function loadBoard() {
@@ -519,6 +749,7 @@ async function loadBoard() {
     if (state.hAuto) state.h = b.totals.followerN24h ? '24h' : '1h';   // until the reader picks: 24 h once any call is that old
     syncSeg();
     renderBoard();
+    checkAlerts();
   } catch {
     $('#live-text').textContent = 'Offline';
   }
@@ -551,7 +782,7 @@ function renderCaller() {
     <div class="acts"><button class="btn" id="copy">Copy link</button><a class="btn primary" href="${intent}" target="_blank" rel="noopener">Share on X</a></div>`;
   $('#copy').onclick = async e => { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copied'; };
   $('#caller-gap').innerHTML = gapCard(c, h);
-  $('#caller-tiles').innerHTML = tiles(c, h, { scope: 'first call per token, last 14 days', sold: c.soldIntoFollowersUsd });
+  $('#caller-tiles').innerHTML = tiles(c, h, { scope: `first call per token, last ${state.board?.keepDays ?? 9} days`, sold: c.soldIntoFollowersUsd });
   $('#caller-calls').innerHTML = callsTable(c.rows);
 }
 
@@ -655,7 +886,7 @@ document.addEventListener('mousemove', e => {
 syncSeg();
 route();
 loadBoard();
-setInterval(() => { if (!$('#view-board').hidden) loadBoard(); }, 60_000);
+setInterval(loadBoard, 60_000);   // on every page: watch-list alerts come from the board's "Just called" list
 </script>
 </body>
 </html>

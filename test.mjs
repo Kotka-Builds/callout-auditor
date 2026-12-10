@@ -65,12 +65,41 @@ assert.equal(sum.skipped, 1);
 
 console.log('ok');
 
-// The live board re-audits a call as each checkpoint passes: 65 min, 24 h, 7 d.
+// The live board audits a call once at 24 h (+15 min), then checks its price at 7 d.
 {
-  const { checksPassed } = await import('./lib/watch.mjs');
-  assert.equal(checksPassed(0, 60 * 60), 0);
-  assert.equal(checksPassed(0, 66 * 60), 1);
-  assert.equal(checksPassed(0, 2 * 86400), 2);
-  assert.equal(checksPassed(0, 8 * 86400), 3);
+  const { checksPassed, covered, clusters, piles } = await import('./lib/watch.mjs');
+  const { pickPools, thin } = await import('./lib/audit.mjs');
+  const D = 86400;
+  assert.equal(checksPassed(0, 2 * 3600), 0);
+  assert.equal(checksPassed(0, D + 60), 0);          // 24 h, but not 15 min past it
+  assert.equal(checksPassed(0, D + 1000), 1);
+  assert.equal(checksPassed(0, 8 * D), 2);
+
+  const audit = (r24, r7) => ({ score: { followerReturn: { '1h': -0.1, '24h': r24, '7d': r7 } } });
+  assert.equal(covered({ t0: 0 }), 0);
+  assert.equal(covered({ t0: 0, audit: audit(null, null) }), 0);      // a 1 h-only audit from the old scheme
+  assert.equal(covered({ t0: 0, audit: audit(-0.5, null) }), 1);
+  assert.equal(covered({ t0: 0, audit: audit(-0.5, -0.7) }), 2);
+  assert.equal(covered({ t0: 0, auditedAt: D + 1000, audit: { error: 'x' } }), 1);   // failed: retry at the next checkpoint
+
+  // same token within 66 min chains into one download; a different token or a gap starts a new one
+  const call = (id, token, t0, wallet = id) => ({ id, token, t0, wallet });
+  const cl = clusters([call('a', 'T', 0), call('b', 'T', 3000), call('c', 'T', 9000), call('d', 'U', 100), call('e', 'T', 6000)]);
+  assert.deepEqual(cl.map(g => g.map(c => c.id)), [['a', 'b', 'e'], ['c'], ['d']]);
+  // ...and never spans more than 2 h from its first call
+  assert.deepEqual(clusters([0, 3900, 7800].map((t, i) => call(String(i), 'T', t))).map(g => g.length), [2, 1]);
+
+  const p = piles([call('a', 'T', 0, 'w1'), call('b', 'T', 3600, 'w2'), call('c', 'T', 3700, 'w2'), call('d', 'T', 2 * D, 'w3'), call('e', 'U', 0, 'w1')]);
+  assert.deepEqual(Object.fromEntries(p), { a: 2, b: 2, c: 2, d: 1, e: 1 });
+
+  const pool = (address, createdAt) => ({ address, createdAt });
+  assert.deepEqual(pickPools([pool('amm', -10 * 3600), pool('curve', -20 * 3600)], 0).map(x => x.address), ['amm']);
+  assert.deepEqual(pickPools([pool('amm', -600), pool('curve', -20 * 3600)], 0).map(x => x.address), ['amm', 'curve']);   // migrated near the post
+
+  // sparkline: the dense first 2 h is thinned, hourly points after it are all kept
+  const pts = [...Array(600).keys()].map(i => [i * 10, 1.23456789 + i]).concat([3, 4, 5].map(h => [h * 3600, 7]));
+  const th = thin(pts, 0);
+  assert.ok(th.length <= 75 && th.slice(-3).every(q => q[1] === 7), String(th.length));
+  assert.equal(th[0][1], 1.235);
 }
 console.log('ok watch');
