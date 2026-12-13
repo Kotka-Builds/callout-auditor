@@ -67,7 +67,7 @@ console.log('ok');
 
 // The live board audits a call once at 24 h (+15 min), then checks its price at 7 d.
 {
-  const { checksPassed, covered, clusters, piles } = await import('./lib/watch.mjs');
+  const { checksPassed, covered, clusters, piles, sold } = await import('./lib/watch.mjs');
   const { pickPools, thin } = await import('./lib/audit.mjs');
   const D = 86400;
   assert.equal(checksPassed(0, 2 * 3600), 0);
@@ -91,6 +91,11 @@ console.log('ok');
 
   const p = piles([call('a', 'T', 0, 'w1'), call('b', 'T', 3600, 'w2'), call('c', 'T', 3700, 'w2'), call('d', 'T', 2 * D, 'w3'), call('e', 'U', 0, 'w1')]);
   assert.deepEqual(Object.fromEntries(p), { a: 2, b: 2, c: 2, d: 1, e: 1 });
+
+  // overlapping 30-min windows on one token hold the same sales: count them once
+  const s = (token, t0, usd) => ({ token, t0, audit: { flows: usd == null ? null : { soldIntoFollowersUsd: usd } } });
+  assert.equal(sold([s('T', 0, 5), s('T', 600, 8), s('T', 1800, 4), s('U', 0, 1), s('U', 10, null)]), 10);   // T: 5 + 4 beats 8
+  assert.equal(sold([s('T', 0, 5), s('T', 600, 20), s('T', 1800, 4)]), 20);
 
   const pool = (address, createdAt) => ({ address, createdAt });
   assert.deepEqual(pickPools([pool('amm', -10 * 3600), pool('curve', -20 * 3600)], 0).map(x => x.address), ['amm']);

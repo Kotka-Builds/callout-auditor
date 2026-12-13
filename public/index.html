@@ -373,7 +373,7 @@
       <li><b>What followers got</b>: sell at the first price after 1 h, 24 h or 7 d, minus <span class="cost">3%</span> round-trip fees and slippage. The 1 h price comes from trades and 1-minute candles; the 24 h and 7 d prices are the first hourly candle close at or after that time. Blank until that time has passed.</li>
       <li><b>Worst</b>: the lowest point within 24 h for that follower.</li>
       <li><b>Already up before the post</b>: the move in the 30 min before the post, or since launch for a younger token.</li>
-      <li><b>Sold into followers</b>: USD sold in the 30 min after the post by wallets that had bought before it.</li>
+      <li><b>Sold into followers</b>: USD sold in the 30 min after the post by wallets that had bought before it. The board's total counts each sale once: where calls on one token overlap, only calls at least 30 min apart are added up, so the real total is at least that.</li>
       <li><b>Caller's wallet</b>: did it buy before the post, and sell before or after? For pump.fun callouts the board looks at the token's trades from 31 min before to 35 min after the post. For X callers and pasted wallets it reads the wallet's full trade history.</li>
       <li><b>Pile-ons</b>: how many different tracked callers posted the same token within 24 h of a call, that call included.</li>
       <li><b>Caller ranking</b>: a caller is ranked once they have 5 calls old enough for the chosen holding time. Fewer than that, and one lucky or unlucky call would decide their place.</li>
@@ -461,7 +461,7 @@ function tiles(s, h, extra = {}) {
     t('Calls audited', s.scored, extra.scope ?? 'first call per token'),
     t(`Follower win rate`, share(s[`followerWinRate${h}`]), n ? `calls up after ${HL[h]}, after costs (${n})` : `none ${HL[h]} old yet`),
     t('Caller bought first', share(s.callerBoughtFirst), 'calls where the caller\'s wallet bought before posting'),
-    extra.sold != null ? t('Sold into followers', usd(extra.sold), 'by wallets that bought before the post, within 30 min after it') : '',
+    extra.sold != null ? t('Sold into followers', usd(extra.sold) + (extra.many ? '+' : ''), `by wallets that bought before the post, within 30 min after it${extra.many ? '. Each sale counted once' : ''}`) : '',
     t('Already up before the post', pct(s.medianPreRun), 'median move in the 30 min before'),
     t('Token age at the post', s.medianAgeSec == null ? '—' : ago(s.medianAgeSec), 'median, from its first pool'),
   ].join('');
@@ -574,7 +574,7 @@ function renderBoard() {
   $('#live-dot').classList.toggle('off', !b.pro);
   $('#live-text').textContent = !b.pro ? 'Live board off (no API key)' : `Live · ${b.totals.scored} calls audited${b.updatedAt ? ' · updated ' + since(b.updatedAt) : ''}`;
   $('#board-gap').innerHTML = live ? gapCard(b.totals, h) : '';
-  $('#board-tiles').innerHTML = live ? tiles(b.totals, h, { scope: `from ${b.totals.callers} callers, last ${b.keepDays ?? 9} days`, sold: b.totals.soldIntoFollowersUsd }) : '';
+  $('#board-tiles').innerHTML = live ? tiles(b.totals, h, { scope: `from ${b.totals.callers} callers, last ${b.keepDays ?? 9} days`, sold: b.totals.soldIntoFollowersUsd, many: true }) : '';
   const got = c => c[`medianFollower${h}`], nAt = c => c[`followerN${h}`] ?? 0;
   const list = b.callers.filter(c => nAt(c) >= MIN_RANK && got(c) != null).sort(
     state.sort === 'calls' ? (p, q) => q.scored - p.scored || (q.who.followers ?? 0) - (p.who.followers ?? 0)

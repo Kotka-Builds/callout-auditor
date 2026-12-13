@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="72" alt="Callout Auditor logo">
+
 # Callout Auditor
 
 **Callers post the peak. Followers buy it.**
@@ -17,7 +19,21 @@ Built for **Long Tail: a Coingecko API Hackathon on Solana** (Analytics, Data & 
 
 **Live: https://callout-auditor.onrender.com**
 
-<!-- screenshots: docs/summary.png, docs/table.png -->
+![The live board: posts showed a median peak of +76%, followers got -71% after 24 h](docs/board.png)
+
+**Just called and Watch my tokens**: new calls next to each caller's record, with an alert for a watched token.
+
+![Just called cards, the Watch my tokens panel and an alert](docs/just-called.png)
+
+**Callers**: what each caller showed, next to what their followers got (sorted here by most calls).
+
+![Callers table with peak shown, followers got, win rate and bought first](docs/callers.png)
+
+**Pile-ons**: several callers on one token vs a lone caller.
+
+![Followers' median result with 1, 2 and 3+ callers on the same token](docs/pile-ons.png)
+
+*Screenshots from 13 Dec 2026. The live numbers change every hour.*
 
 ## What it shows
 
@@ -29,7 +45,7 @@ For every call, and as medians across a caller:
 | **Peak (24 h)** | Best high within 24 h of the post, from the posted price. The number callers screenshot |
 | **Follower 1 h / 24 h / 7 d** | Bought at the first trade 60 s after the post, sold at the horizon, minus 3% fees and slippage |
 | **Worst** | Deepest drawdown within 24 h for that follower |
-| **Sold into followers** | USD sold in the 30 min after the post by wallets that bought before it |
+| **Sold into followers** | USD sold in the 30 min after the post by wallets that bought before it. The board total counts each sale once, so it is a minimum |
 | **Caller** | With the caller's wallet: did it buy before posting, the follower's entry vs the caller's average entry, and what it sold after |
 
 The headline compares **what the posts showed** (median peak) with **what followers got** (median 24 h return).
