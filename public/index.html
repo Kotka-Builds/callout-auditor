@@ -799,7 +799,7 @@ $('#run').onclick = async () => {
   $('#audit-block').hidden = true;
   $('#status').textContent = 'Reading the posts…';
   const rows = [];
-  let total = 0;
+  let total = 0, note = '';
   try {
     const res = await fetch('/api/audit', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ input, wallet: $('#wallet').value.trim() }) });
@@ -815,7 +815,8 @@ $('#run').onclick = async () => {
         const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
         if (m.type === 'start') {
           total = m.calls;
-          if (!total) throw new Error('No contract addresses found in those posts.');
+          if (m.partial?.length) note = `X's feed didn't load the older posts of ${m.partial.map(h => '@' + h).join(', ')}, so some calls may be missing. Running the audit again may load them.`;
+          if (!total) throw new Error(`No contract addresses found in those posts. ${note}`.trim());
           $('#status').textContent = `${m.wallet && m.pro ? 'Loading the caller wallet\'s trades, then auditing' : 'Auditing'} ${total} call${total > 1 ? 's' : ''}${m.pro ? '' : ' (keyless mode: candles only, about a minute per call)'}…`;
         } else if (m.type === 'call') {
           rows.push(m);
@@ -826,7 +827,7 @@ $('#run').onclick = async () => {
           state.audit = m;
           $('#audit-gap').innerHTML = gapCard(m, m.followerN24h ? '24h' : '1h');
           $('#audit-tiles').innerHTML = tiles(m, m.followerN24h ? '24h' : '1h', { scope: `first call per token${m.skipped ? ` · ${m.skipped} wallet address${m.skipped > 1 ? 'es' : ''} skipped` : ''}` });
-          $('#status').textContent = '';
+          $('#status').textContent = note;
         } else if (m.type === 'error') throw new Error(m.error);
       }
     }

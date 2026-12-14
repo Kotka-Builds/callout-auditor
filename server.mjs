@@ -33,8 +33,9 @@ createServer(async (req, res) => {
   res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
   const send = o => res.write(`${JSON.stringify(o)}\n`);
   try {
-    const calls = (await parseInput(String(input ?? ''))).slice(-MAX_CALLS);
-    send({ type: 'start', calls: calls.length, pro: PRO, assumedCost: ASSUMED_COST, wallet: Boolean(callerWallet) });
+    const partial = [];
+    const calls = (await parseInput(String(input ?? ''), partial)).slice(-MAX_CALLS);
+    send({ type: 'start', calls: calls.length, pro: PRO, assumedCost: ASSUMED_COST, wallet: Boolean(callerWallet), partial });
     const walletRaw = await callerTrades(callerWallet, calls);
     const results = [];
     for (const c of calls) {
