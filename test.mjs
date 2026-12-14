@@ -1,7 +1,7 @@
 // node test.mjs — checks the scoring math on a hand-made pump-and-dump.
 import assert from 'node:assert/strict';
 import { score, flows, callerPosition, summarize, ASSUMED_COST } from './lib/audit.mjs';
-import { fromTimeline } from './lib/sources.mjs';
+import { fromTimeline, parseInput } from './lib/sources.mjs';
 
 const t0 = 1_000_000;
 // price 1.0 before the post, run-up to 1.2 at the post, buyers pay 1.5 a minute later,
@@ -117,5 +117,12 @@ const page1 = { results: [post(3), post(2, 'SomeoneElse')], cursor: { bottom: 'c
 const read = async pages => { const t = await fromTimeline('bob', { load: feed(pages), pause: 0 }); return [t.posts.map(p => p.t0), t.partial]; };
 assert.deepEqual(await read([page1, { results: [post(1)] }]), [[3, 1], false]);   // reached the end
 assert.deepEqual(await read([page1]), [[3], true]);                               // page 2 refused
-await assert.rejects(read([]), /refused/);                                        // nothing loaded at all
+await assert.rejects(read([]), /isn't loading @bob/);                             // nothing loaded at all
+// when X refuses, calls already on the board stand in; without any, the error is shown
+const refuse = async () => { throw new Error('refused'); }, onFile = [{ token: 'T2', t0: 2 }, { token: 'T1', t0: 1 }];
+const partial = [];
+assert.deepEqual((await parseInput('@bob', { partial, known: () => onFile, timeline: refuse })).map(c => c.token), ['T1', 'T2']);
+assert.deepEqual(partial, ['bob']);
+await assert.rejects(parseInput('@bob', { timeline: refuse }), /refused/);
+assert.deepEqual(await parseInput('@bob', { known: () => onFile, timeline: async () => ({ posts: [], partial: false }) }), []);   // all loaded: X's list is used as it is
 console.log('ok timeline');

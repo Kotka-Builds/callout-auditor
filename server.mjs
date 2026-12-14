@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { parseInput } from './lib/sources.mjs';
 import { auditCall, callerTrades, summarize, PRO, ASSUMED_COST } from './lib/audit.mjs';
-import { startWatcher, board, caller, exportStore } from './lib/watch.mjs';
+import { startWatcher, board, caller, exportStore, knownCalls } from './lib/watch.mjs';
 
 const MAX_CALLS = 25;
 const PORT = process.env.PORT || 3010;
@@ -34,7 +34,7 @@ createServer(async (req, res) => {
   const send = o => res.write(`${JSON.stringify(o)}\n`);
   try {
     const partial = [];
-    const calls = (await parseInput(String(input ?? ''), partial)).slice(-MAX_CALLS);
+    const calls = (await parseInput(String(input ?? ''), { partial, known: knownCalls })).slice(-MAX_CALLS);
     send({ type: 'start', calls: calls.length, pro: PRO, assumedCost: ASSUMED_COST, wallet: Boolean(callerWallet), partial });
     const walletRaw = await callerTrades(callerWallet, calls);
     const results = [];

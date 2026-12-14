@@ -815,7 +815,7 @@ $('#run').onclick = async () => {
         const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
         if (m.type === 'start') {
           total = m.calls;
-          if (m.partial?.length) note = `X's feed didn't load the older posts of ${m.partial.map(h => '@' + h).join(', ')}, so some calls may be missing. Running the audit again may load them.`;
+          if (m.partial?.length) note = `X's feed didn't load all posts of ${m.partial.map(h => '@' + h).join(', ')}, so some calls may be missing. Running the audit again may load them.`;
           if (!total) throw new Error(`No contract addresses found in those posts. ${note}`.trim());
           $('#status').textContent = `${m.wallet && m.pro ? 'Loading the caller wallet\'s trades, then auditing' : 'Auditing'} ${total} call${total > 1 ? 's' : ''}${m.pro ? '' : ' (keyless mode: candles only, about a minute per call)'}…`;
         } else if (m.type === 'call') {
